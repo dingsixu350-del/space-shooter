@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>星际守卫者 / 우주 수호자</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <noscript>
+    <div class="noscript-banner">
+      JavaScript 已被禁用，请启用 JavaScript 后运行游戏。<br />
+      JavaScript가 비활성화되어 있습니다. 게임을 실행하려면 JavaScript를 활성화해 주세요.
+    </div>
+  </noscript>
+
+  <div id="app" class="app-shell">
+    <!-- Top Sci-Fi Dashboard / HUD -->
+    <header class="hud-bar" aria-label="游戏仪表盘 / 게임 대시보드">
+      <div class="hud-group hud-brand">
+        <div class="brand-badge">MK-V</div>
+        <div class="brand-text">
+          <span class="brand-title">星际守卫者 / 우주 수호자</span>
+          <span id="stageLabel" class="stage-label">第1关: 星云前哨 / 1단계: 성운 전초기지</span>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-card">
+          <span class="stat-label">当前得分 / 현재 점수</span>
+          <span id="scoreValue" class="stat-value cyan">000000</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">最高纪录 / 최고 기록</span>
+          <span id="highScoreValue" class="stat-value amber">000000</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">生命值 / 생명력</span>
+          <div id="livesValue" class="lives-icons" aria-live="polite"></div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">能量护盾 / 에너지 보호막</span>
+          <div class="bar-track">
+            <div id="shieldBar" class="bar-fill shield-fill" style="width: 0%"></div>
+          </div>
+          <span id="shieldText" class="stat-sub">0 / 2</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">武器等级 / 무기 레벨</span>
+          <span id="weaponValue" class="stat-value magenta">LV.1</span>
+        </div>
+        <div class="stat-card stage-progress-card">
+          <span class="stat-label">关卡进度 / 단계 진행</span>
+          <div class="bar-track">
+            <div id="stageProgressBar" class="bar-fill progress-fill" style="width: 0%"></div>
+          </div>
+          <span id="stageNumberText" class="stat-sub">第1关 / 1단계</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="soundToggleBtn" class="hud-btn" type="button" title="音效开关 / 사운드 전환">
+          <span class="btn-icon" aria-hidden="true">🔊</span>
+          <span id="soundBtnText">音效: 开 / 사운드: 켜짐</span>
+        </button>
+        <button id="pauseBtn" class="hud-btn" type="button" disabled title="暂停或继续 / 일시 정지 또는 계속">
+          <span class="btn-icon" aria-hidden="true">⏸</span>
+          <span id="pauseBtnText">暂停游戏 / 일시 정지</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Game Stage -->
+    <main class="stage-wrapper">
+      <div class="canvas-frame" id="canvasFrame">
+        <canvas id="gameCanvas" width="900" height="680">
+          您的浏览器不支持 HTML5 Canvas，请使用现代浏览器打开。 / 브라우저가 HTML5 Canvas를 지원하지 않습니다. 최신 브라우저로 열어주세요.
+        </canvas>
+
+        <!-- Dynamic Stage / Boss / Power-up Banner -->
+        <div id="bannerOverlay" class="banner-overlay hidden" aria-live="polite">
+          <div id="bannerTitle" class="banner-title"></div>
+          <div id="bannerSubtitle" class="banner-subtitle"></div>
+        </div>
+
+        <!-- Boss Health HUD -->
+        <div id="bossHud" class="boss-hud hidden">
+          <div class="boss-hud-header">
+            <span id="bossName" class="boss-name">首领战 / 보스전</span>
+            <span id="bossHpPercent" class="boss-hp-pct">100%</span>
+          </div>
+          <div class="boss-hp-track">
+            <div id="bossHpBar" class="boss-hp-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Runtime Error Banner (Bilingual) -->
+        <div id="errorOverlay" class="modal-overlay hidden" role="alert">
+          <div class="modal-card error-card">
+            <h2 class="modal-title danger">系统错误 / 시스템 오류</h2>
+            <p id="errorMessage" class="modal-desc"></p>
+            <button id="errorReloadBtn" class="primary-btn" type="button">重新开始 / 다시 시작</button>
+          </div>
+        </div>
+
+        <!-- Start Screen Overlay -->
+        <section id="startScreen" class="modal-overlay" aria-label="开始界面 / 시작 화면">
+          <div class="modal-card start-card">
+            <div class="sci-tag">ORBITAL DEFENSE COMMAND // 轨道防御司令部 / 궤도 방어 사령부</div>
+            <h1 class="game-title">星际守卫者 / 우주 수호자</h1>
+            <p class="game-subtitle">
+              驾驶先进量子战机，击退五重星域的外星舰队与终极母舰！<br />
+              첨단 양자 전투기를 조종하여 5개 성역의 외계 함대와 최종 모함을 격퇴하세요!
+            </p>
+
+            <div class="info-grid">
+              <div class="info-panel">
+                <h3>操作说明 / 조작 방법</h3>
+                <ul class="info-list">
+                  <li><strong>WASD / 方向键 / 방향키</strong>：移动战机 / 전투기 이동</li>
+                  <li><strong>空格键 / 스페이스바</strong>：发射激光 / 레이저 발사</li>
+                  <li><strong>P / ESC</strong>：暂停与继续 / 일시 정지 및 계속</li>
+                  <li><strong>M</strong>：声音开关 / 사운드 켜기·끄기</li>
+                  <li><strong>触屏设备 / 터치 기기</strong>：屏幕摇杆与开火按键 / 가상 패드 및 발사 버튼</li>
+                </ul>
+              </div>
+
+              <div class="info-panel">
+                <h3>战场道具 / 전장 아이템</h3>
+                <ul class="info-list">
+                  <li><span class="pill green">+HP</span> <strong>生命恢复 / 생명 회복</strong>：恢复1点生命 / 생명력 1 회복</li>
+                  <li><span class="pill magenta">PWR</span> <strong>火力升级 / 화력 업그레이드</strong>：强化激光阵列 / 레이저 화력 강화</li>
+                  <li><span class="pill cyan">SHD</span> <strong>能量护盾 / 에너지 보호막</strong>：吸收敌方伤害 / 적 공격 방어</li>
+                  <li><span class="pill amber">BOSS</span> <strong>首领挑战 / 보스전</strong>：第3关与第5关出现大型BOSS / 3·5단계 대형 보스 출현</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="start-footer">
+              <div class="record-box">
+                <span>历史最高纪录 / 역대 최고 기록：</span>
+                <strong id="startHighScore">000000</strong>
+              </div>
+              <div class="btn-row">
+                <button id="startBtn" class="primary-btn" type="button">开始游戏 / 게임 시작</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pause Screen Overlay -->
+        <section id="pauseScreen" class="modal-overlay hidden" aria-label="暂停界面 / 일시 정지 화면">
+          <div class="modal-card compact-card">
+            <div class="sci-tag">SYSTEM PAUSED // 系统挂起 / 시스템 일시 정지</div>
+            <h2 class="modal-title">暂停游戏 / 일시 정지</h2>
+            <p class="modal-desc">
+              战机引擎待机中，随时可以重返战场。<br />
+              전투기 엔진 대기 중입니다. 언제든 전장에 복귀할 수 있습니다.
+            </p>
+            <div class="btn-col">
+              <button id="resumeBtn" class="primary-btn" type="button">继续游戏 / 게임 계속</button>
+              <button id="pauseRestartBtn" class="secondary-btn" type="button">重新开始 / 다시 시작</button>
+              <button id="pauseMenuBtn" class="ghost-btn" type="button">返回主菜单 / 메인 메뉴로</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Game Over / Victory Screen Overlay -->
+        <section id="resultScreen" class="modal-overlay hidden" aria-label="结算界面 / 결과 화면">
+          <div class="modal-card result-card">
+            <div id="resultTag" class="sci-tag">MISSION REPORT // 任务报告 / 임무 보고서</div>
+            <h2 id="resultTitle" class="modal-title">游戏结束 / 게임 종료</h2>
+            <p id="resultSubtitle" class="modal-desc"></p>
+
+            <div id="newRecordBadge" class="new-record-badge hidden">
+              ★ 新纪录达成！ / 신기록 달성! ★
+            </div>
+
+            <div class="result-stats">
+              <div class="result-stat-item">
+                <span>最终得分 / 최종 점수</span>
+                <strong id="finalScore">0</strong>
+              </div>
+              <div class="result-stat-item">
+                <span>最高纪录 / 최고 기록</span>
+                <strong id="finalHighScore">0</strong>
+              </div>
+              <div class="result-stat-item">
+                <span>到达关卡 / 도달 단계</span>
+                <strong id="finalStage">1 / 5</strong>
+              </div>
+              <div class="result-stat-item">
+                <span>击毁敌机 / 격추한 적기</span>
+                <strong id="finalKills">0</strong>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button id="restartBtn" class="primary-btn" type="button">重新开始 / 다시 시작</button>
+              <button id="resultMenuBtn" class="secondary-btn" type="button">返回主菜单 / 메인 메뉴로</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Touch Controls Overlay (for mobile / tablet / touch devices) -->
+        <div id="touchControls" class="touch-controls" aria-label="触屏控制 / 터치 조작">
+          <div id="touchJoystickArea" class="touch-pad" aria-label="移动摇杆 / 이동 패드">
+            <div class="joystick-ring">
+              <div id="joystickKnob" class="joystick-knob"></div>
+            </div>
+            <span class="touch-hint">移动 / 이동</span>
+          </div>
+
+          <div class="touch-right-cluster">
+            <button id="autoFireToggleBtn" class="touch-mini-btn" type="button">
+              自动射击: 关 / 자동 발사: 꺼짐
+            </button>
+            <button id="touchFireBtn" class="touch-fire-btn" type="button">
+              发射激光<br /><span>레이저 발사</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
